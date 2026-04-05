@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ribbon Generator</title>
+  <style>
+    :root {
+      --panel-bg: rgba(255, 255, 255, 0.95);
+      --text-color: #1f2937;
+      --accent: #2563eb;
+      --border: #e5e7eb;
+    }
+
+    body,
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text-color);
+    }
+
+    #canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: calc(100% - 320px);
+      height: 100%;
+      z-index: 0;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .line {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #sidebar {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 320px;
+      height: 100%;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      box-shadow: -5px 0 25px rgba(0, 0, 0, 0.05);
+    }
+
+    .header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h2 {
+      margin: 0 0 5px 0;
+      font-size: 1.5rem;
+      background: linear-gradient(90deg, #111827 0%, #374151 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #6b7280;
+    }
+
+    .controls-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .controls-content::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .controls-content::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+
+    .controls-content::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 4px;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      color: #4b5563;
+      font-weight: 500;
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #f3f4f6;
+      color: #1f2937;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      background: #e5e7eb;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%);
+      color: white;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+    }
+
+    #code-modal {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 40%;
+      transform: translate(-50%, -50%);
+      width: 70%;
+      max-width: 800px;
+      height: 70%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      z-index: 100;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.2);
+      flex-direction: column;
+    }
+
+    #code-modal.active {
+      display: flex;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #6b7280;
+      font-size: 1.5rem;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: #111827;
+    }
+
+    textarea#code-output {
+      flex: 1;
+      width: 100%;
+      background: #f9fafb;
+      color: #111827;
+      border: none;
+      padding: 20px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 14px;
+      resize: none;
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    .modal-footer {
+      padding: 15px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    #modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.3);
+      z-index: 99;
+      backdrop-filter: blur(3px);
+    }
+
+    #modal-overlay.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="canvas-container">
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+      <g id="grid-group"></g>
+    </svg>
+  </div>
+
+  <div id="sidebar">
+    <div class="header">
+      <h2>Ribbon Generator</h2>
+      <p>Animated Flowing Lines</p>
+    </div>
+
+    <div class="controls-content">
+      <div class="control-group">
+        <label><span>Animation Speed</span> <span id="val-speed">0.01</span></label>
+        <input type="range" id="ctrl-speed" min="0" max="0.05" step="0.001" value="0.01">
+      </div>
+
+      <div class="control-group">
+        <label><span>Lines Count</span> <span id="val-rows">30</span></label>
+        <input type="range" id="ctrl-rows" min="5" max="100" step="1" value="30">
+      </div>
+
+      <div class="control-group">
+        <label><span>Line Width</span> <span id="val-width">0.8</span></label>
+        <input type="range" id="ctrl-width" min="0.1" max="3" step="0.1" value="0.8">
+      </div>
+
+      <div class="control-group">
+        <label><span>Opacity</span> <span id="val-opacity">0.4</span></label>
+        <input type="range" id="ctrl-opacity" min="0.05" max="1" step="0.05" value="0.4">
+      </div>
+
+      <div class="control-group">
+        <label><span>Wave Complexity</span> <span id="val-complexity">3</span></label>
+        <input type="range" id="ctrl-complexity" min="1" max="10" step="0.1" value="3">
+      </div>
+
+      <div class="control-group">
+        <label><span>Spread / Pinch</span> <span id="val-spread">50</span></label>
+        <input type="range" id="ctrl-spread" min="0" max="200" step="5" value="50">
+      </div>
+
+      <div class="control-group">
+        <label><span>Vertical Amplitude</span> <span id="val-amp">120</span></label>
+        <input type="range" id="ctrl-amp" min="0" max="400" step="10" value="120">
+      </div>
+
+      <button class="btn" id="btn-randomize">🎲 Randomize Shape</button>
+    </div>
+
+    <div style="padding: 20px; border-top: 1px solid var(--border)">
+      <button class="btn btn-primary" id="btn-view-code">📝 View generated HTML/SVG</button>
+      <button class="btn btn-primary" id="btn-export-svg">⬇️ Download SVG File</button>
+    </div>
+  </div>
+
+  <div id="modal-overlay"></div>
+  <div id="code-modal">
+    <div class="modal-header">
+      <h3>Generated Background Code</h3>
+      <button class="modal-close" id="btn-close-modal">&times;</button>
+    </div>
+    <textarea id="code-output" readonly></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-primary" id="btn-copy-code" style="width: auto; margin-bottom: 0;">Copy to
+        Clipboard</button>
+    </div>
+  </div>
+
+  <script>
+    let config = {
+      speed: 0.01,
+      rows: 30,
+      strokeWidth: 0.8,
+      opacity: 0.4,
+      complexity: 3,
+      spread: 50,
+      amp: 120,
+      resolution: 150
+    };
+
+    let seeds = generateSeeds();
+    let time = 0;
+    let paths = [];
+
+    function generateSeeds() {
+      return {
+        freq1: Math.random() * 0.005 + 0.001,
+        freq2: Math.random() * 0.003 + 0.001,
+        phase1: Math.random() * Math.PI * 2,
+        phase2: Math.random() * Math.PI * 2,
+        spreadFreq: Math.random() * 0.004 + 0.002,
+        spreadPhase: Math.random() * Math.PI * 2,
+        flowFreq: Math.random() * 0.005 + 0.001,
+        flowPhase: Math.random() * Math.PI * 2
+      };
+    }
+
+    const svg = document.getElementById('canvas');
+    const group = document.getElementById('grid-group');
+    let width, height;
+
+    function initPaths() {
+      group.innerHTML = '';
+      paths = [];
+      for (let i = 0; i < config.rows; i++) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.classList.add('line');
+        path.style.stroke = `#374151`;
+        path.style.strokeWidth = config.strokeWidth;
+        path.style.opacity = config.opacity;
+        group.appendChild(path);
+        paths.push(path);
+      }
+    }
+
+    function resize() {
+      const container = document.getElementById('canvas-container');
+      width = container.clientWidth;
+      height = container.clientHeight;
+    }
+    window.addEventListener('resize', resize);
+
+    const controlPoint = (current, previous, next, reverse) => {
+      const p = previous || current;
+      const n = next || current;
+      const smoothing = 0.2;
+      const lengthX = n.x - p.x;
+      const lengthY = n.y - p.y;
+      const angle = Math.atan2(lengthY, lengthX);
+      const length = Math.sqrt(lengthX * lengthX + lengthY * lengthY) * smoothing;
+      const x = current.x + Math.cos(angle + (reverse ? Math.PI : 0)) * length;
+      const y = current.y + Math.sin(angle + (reverse ? Math.PI : 0)) * length;
+      return { x, y };
+    };
+
+    const bezierCommand = (point, i, a) => {
+      const cps = controlPoint(a[i - 1], a[i - 2], point);
+      const cpe = controlPoint(point, a[i - 1], a[i + 1], true);
+      return `C ${cps.x},${cps.y} ${cpe.x},${cpe.y} ${point.x},${point.y}`;
+    };
+
+    const buildSvgPath = (points) => {
+      return points.reduce((acc, point, i, a) => {
+        if (i === 0) return `M ${point.x},${point.y}`;
+        return `${acc} ${bezierCommand(point, i, a)}`;
+      }, "");
+    };
+
+    function updatePoints() {
+      const pointsArray = [];
+      const marginX = 100;
+      const startX = -marginX;
+      const endX = width + marginX;
+
+      const stepX = (endX - startX) / config.resolution;
+
+      for (let i = 0; i < config.rows; i++) {
+        let linePoints = [];
+        const normalizedIndex = config.rows > 1 ? (i / (config.rows - 1)) * 2 - 1 : 0;
+
+        for (let j = 0; j <= config.resolution; j++) {
+          const x = startX + j * stepX;
+
+          // Integrate time into phases to create continuous motion
+          const mainY = height * 0.5
+            + Math.sin(x * seeds.freq1 * config.complexity + seeds.phase1 - time * 0.5) * config.amp
+            + Math.sin(x * seeds.freq2 * config.complexity + seeds.phase2 + time * 0.3) * (config.amp * 0.5);
+
+          const spreadFactor = Math.sin(x * seeds.spreadFreq * config.complexity + seeds.spreadPhase - time * 0.8) * 0.5 + 0.5;
+          const spreadAmount = (config.spread * 1.5) * spreadFactor + (config.spread * 0.2);
+
+          const linePhase = normalizedIndex * Math.PI;
+          const flowOffset = Math.sin(x * seeds.flowFreq * config.complexity * 2 + linePhase + seeds.flowPhase + time * 1.2) * (spreadAmount * 0.5);
+
+          const y = mainY + (normalizedIndex * spreadAmount) + flowOffset;
+
+          linePoints.push({ x, y });
+        }
+        pointsArray.push(linePoints);
+      }
+      return pointsArray;
+    }
+
+    function render() {
+      time += config.speed;
+
+      if (paths.length === config.rows) {
+        const points = updatePoints();
+        for (let i = 0; i < points.length; i++) {
+          paths[i].setAttribute('d', buildSvgPath(points[i]));
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    function bindUI(id, prop, ext = '', rebuild = false) {
+      const el = document.getElementById(`ctrl-${id}`);
+      const valEl = document.getElementById(`val-${id}`);
+      if (!el) return;
+      el.addEventListener('input', (e) => {
+        config[prop] = parseFloat(e.target.value);
+        if (valEl) valEl.innerText = e.target.value + ext;
+
+        if (rebuild) {
+          initPaths();
+        } else if (id === 'width' || id === 'opacity') {
+          paths.forEach(p => {
+            if (id === 'width') p.style.strokeWidth = config.strokeWidth;
+            if (id === 'opacity') p.style.opacity = config.opacity;
+          });
+        }
+      });
+    }
+
+    bindUI('speed', 'speed');
+    bindUI('rows', 'rows', '', true);
+    bindUI('width', 'strokeWidth');
+    bindUI('opacity', 'opacity');
+    bindUI('complexity', 'complexity');
+    bindUI('spread', 'spread');
+    bindUI('amp', 'amp');
+
+    document.getElementById('btn-randomize').addEventListener('click', () => {
+      seeds = generateSeeds();
+
+      config.rows = Math.floor(Math.random() * 60) + 10;
+      config.strokeWidth = parseFloat((Math.random() * 1.5 + 0.2).toFixed(1));
+      config.opacity = parseFloat((Math.random() * 0.6 + 0.1).toFixed(2));
+      config.complexity = parseFloat((Math.random() * 5 + 1).toFixed(1));
+      config.spread = Math.floor(Math.random() * 150) + 20;
+      config.amp = Math.floor(Math.random() * 300) + 50;
+
+      document.getElementById('ctrl-rows').value = config.rows;
+      document.getElementById('ctrl-width').value = config.strokeWidth;
+      document.getElementById('ctrl-opacity').value = config.opacity;
+      document.getElementById('ctrl-complexity').value = config.complexity;
+      document.getElementById('ctrl-spread').value = config.spread;
+      document.getElementById('ctrl-amp').value = config.amp;
+
+      document.getElementById('val-rows').innerText = config.rows;
+      document.getElementById('val-width').innerText = config.strokeWidth;
+      document.getElementById('val-opacity').innerText = config.opacity;
+      document.getElementById('val-complexity').innerText = config.complexity;
+      document.getElementById('val-spread').innerText = config.spread;
+      document.getElementById('val-amp').innerText = config.amp;
+
+      initPaths();
+    });
+
+    function generateSVGString() {
+      const pElements = group.getElementsByTagName('path');
+      let pathsStr = '';
+
+      pathsStr += `  <rect width="100%" height="100%" fill="#ffffff" />\n`;
+
+      for (let i = 0; i < pElements.length; i++) {
+        const p = pElements[i];
+        pathsStr += `  <path d="${p.getAttribute('d')}" fill="none" stroke="#374151" stroke-width="${config.strokeWidth}" opacity="${config.opacity}" />\n`;
+      }
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">\n${pathsStr}</svg>`;
+    }
+
+    document.getElementById('btn-export-svg').addEventListener('click', () => {
+      const svgString = generateSVGString();
+      const blob = new Blob([svgString], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'elegant-waves.svg';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+
+    const modal = document.getElementById('code-modal');
+    const overlay = document.getElementById('modal-overlay');
+
+    function closeModal() {
+      modal.classList.remove('active');
+      overlay.classList.remove('active');
+    }
+
+    document.getElementById('btn-view-code').addEventListener('click', () => {
+      const svgCode = generateSVGString();
+      const fullCode = `<!-- Snippet for Elegant Wave Background -->\n<div style="width: 100vw; height: 100vh; overflow: hidden; background: #ffffff;">\n${svgCode}\n</div>`;
+      document.getElementById('code-output').value = fullCode;
+      modal.classList.add('active');
+      overlay.classList.add('active');
+    });
+
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    overlay.addEventListener('click', closeModal);
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      const txt = document.getElementById('code-output');
+      txt.select();
+      document.execCommand('copy');
+      const btn = document.getElementById('btn-copy-code');
+      const oldTxt = btn.innerText;
+      btn.innerText = 'Copied! ✅';
+      setTimeout(() => btn.innerText = oldTxt, 2000);
+    });
+
+    // Start
+    setTimeout(() => {
+      resize();
+      initPaths();
+      render(); // Starts animation loop
+    }, 100);
+
+  </script>
+</body>
+
+</html>
